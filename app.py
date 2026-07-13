@@ -3,14 +3,10 @@
 Run with:
     streamlit run app.py
 
-Works in two modes, auto-detected:
-  - Offline demo mode  (no ANTHROPIC_API_KEY set, or sentence-transformers
-    not installed): uses TfidfEmbedder / LexicalOverlapReranker /
-    LexicalOverlapVerifier so you can try the UI with zero setup.
-  - Production mode (ANTHROPIC_API_KEY set): uses real Claude generation
-    + LLM-judge verification. Cross-encoder reranking is used
-    automatically if sentence-transformers is installed, else falls back
-    to the lexical reranker.
+Pick Claude or Groq as the generation + verification backend in the
+sidebar. Retrieval and reranking always run locally; cross-encoder
+reranking is used automatically if sentence-transformers is installed,
+else it falls back to a lexical reranker.
 """
 from __future__ import annotations
 
@@ -65,12 +61,11 @@ has_st = _has_sentence_transformers()
 
 backend_choice = st.sidebar.radio(
     "Generation + verification backend",
-    ["Claude (Anthropic)", "Groq (free API)", "Ollama (local, no key)"],
+    ["Claude (Anthropic)", "Groq (free API)"],
     index=0 if has_key else 1,
 )
 
 groq_key_input = None
-ollama_model = None
 
 if backend_choice == "Groq (free API)":
     groq_key_input = st.sidebar.text_input(
@@ -80,9 +75,6 @@ if backend_choice == "Groq (free API)":
         help="Free, no card required: https://console.groq.com/keys",
     )
     st.sidebar.info("Using Groq's free hosted API for generation + verification")
-elif backend_choice == "Ollama (local, no key)":
-    ollama_model = st.sidebar.text_input("Ollama model", value="llama3.1")
-    st.sidebar.info(f"Fully local mode via Ollama ({ollama_model}) — requires Ollama running")
 else:
     if has_key:
         st.sidebar.success("Using Claude for generation + verification")
@@ -108,10 +100,6 @@ def _build_judge():
         from hybrid_rag.groq_llm import GroqError, GroqJudgeVerifier
 
         return GroqJudgeVerifier(api_key=groq_key_input), GroqError
-    elif backend_choice == "Ollama (local, no key)":
-        from hybrid_rag.local_llm import OllamaError, OllamaJudgeVerifier
-
-        return OllamaJudgeVerifier(model=ollama_model), OllamaError
     else:
         from hybrid_rag.citation_verifier import LLMJudgeVerifier
 
@@ -236,13 +224,12 @@ st.subheader("Answer")
 backend_ready = (
     (backend_choice == "Claude (Anthropic)" and has_key)
     or (backend_choice == "Groq (free API)" and bool((groq_key_input or "").strip()))
-    or (backend_choice == "Ollama (local, no key)")
 )
 
 if not backend_ready:
     st.warning(
         "No key entered for the selected backend — showing the top reranked passages instead "
-        "of a generated answer. Enter a key (or switch to Ollama) in the sidebar."
+        "of a generated answer. Enter a key in the sidebar."
     )
     for r in ranked:
         st.markdown(f"- {r.chunk.text}  `[{r.chunk.id}]`")
@@ -254,10 +241,6 @@ if backend_choice == "Groq (free API)":
     from hybrid_rag.groq_llm import GroqGenerator
 
     generator = GroqGenerator(api_key=groq_key_input)
-elif backend_choice == "Ollama (local, no key)":
-    from hybrid_rag.local_llm import OllamaGenerator
-
-    generator = OllamaGenerator(model=ollama_model)
 else:
     from hybrid_rag.generator import ClaudeGenerator
 
