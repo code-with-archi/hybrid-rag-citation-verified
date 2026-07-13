@@ -2,6 +2,9 @@
 
 A RAG pipeline that does hybrid retrieval, cross-encoder reranking, and something most RAG projects skip: it actually checks whether every citation in the answer is true.
 
+**Live demo:** https://hybrid-rag-citation-verified-9xebwd3zhnmh6nzlecubqp.streamlit.app/
+**Repo:** https://github.com/code-with-archi/hybrid-rag-citation-verified
+
 Most RAG demos stop at "retrieve some chunks, ask the model to answer using them." The problem is that a chunk being the most relevant search result doesn't mean the model's sentence about it is accurate. Numbers get swapped, comparisons get flipped, citations get attached to the wrong nearby sentence. This project adds a separate verification pass that goes back and checks each individual claim against the exact source it was cited to.
 
 ## How it works
