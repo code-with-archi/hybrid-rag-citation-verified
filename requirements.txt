@@ -1,0 +1,15 @@
+# Core (no model downloads required)
+numpy
+scikit-learn
+rank_bm25
+anthropic
+streamlit
+requests
+groq
+
+# Production dense embeddings + cross-encoder reranking + NLI verification
+# (needs network access to Hugging Face on first run to download weights)
+sentence-transformers
+
+# Optional: Voyage AI embeddings (Anthropic's recommended embedding provider)
+# voyageai
